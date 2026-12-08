@@ -58,6 +58,7 @@
           "hammerspoon"
           "visual-studio-code"
           "antigravity"
+          "dockdoor"
           "antigravity-ide"
           "claude"
           "chatgpt"
