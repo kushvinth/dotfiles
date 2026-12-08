@@ -44,10 +44,6 @@
       url = "github:FelixKratz/homebrew-formulae";
       flake = false;
     };
-    tap-asmvik = {
-      url = "github:asmvik/homebrew-formulae";
-      flake = false;
-    };
     tap-mikescher = {
       url = "github:mikescher/homebrew-tap";
       flake = false;
@@ -66,6 +62,10 @@
     };
     tap-nextfire = {
       url = "github:NextFire/homebrew-tap";
+      flake = false;
+    };
+    tap-acsandmann = {
+      url = "github:acsandmann/homebrew-tap";
       flake = false;
     };
   };

@@ -212,7 +212,7 @@
         "nix-homebrew": "nix-homebrew",
         "nix-index-database": "nix-index-database",
         "nixpkgs": "nixpkgs",
-        "tap-asmvik": "tap-asmvik",
+        "tap-acsandmann": "tap-acsandmann",
         "tap-felixkratz": "tap-felixkratz",
         "tap-gromgit-fuse": "tap-gromgit-fuse",
         "tap-mediosz": "tap-mediosz",
@@ -237,19 +237,19 @@
         "url": "https://spectrum-os.org/git/spectrum"
       }
     },
-    "tap-asmvik": {
+    "tap-acsandmann": {
       "flake": false,
       "locked": {
-        "lastModified": 1778274556,
-        "narHash": "sha256-ZT8PDRrrsHidlypL6oFw/A2LFmT06GZr0rT4ZxDOKbw=",
-        "owner": "asmvik",
-        "repo": "homebrew-formulae",
-        "rev": "9c0021f8454e82c3af6ca8b0af4548589920e6ed",
+        "lastModified": 1795840354,
+        "narHash": "sha256-XCs/5BtDbYzDhuqUN3umBNMBIoF91U1WfuXfY9epwrI=",
+        "owner": "acsandmann",
+        "repo": "homebrew-tap",
+        "rev": "9276249e7c7dd5f345bc30618ebcf88c7c45a99a",
         "type": "github"
       },
       "original": {
-        "owner": "asmvik",
-        "repo": "homebrew-formulae",
+        "owner": "acsandmann",
+        "repo": "homebrew-tap",
         "type": "github"
       }
     },

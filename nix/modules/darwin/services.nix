@@ -45,8 +45,8 @@
         services.sketchybar-toggle.enable = lib.mkDefault true;
 
         launchd.user.agents = {
-          skhd = {
-            command = "${brewPrefix}/skhd";
+          rift = {
+            command = "${brewPrefix}/rift";
             serviceConfig = {
               KeepAlive = true;
               RunAtLoad = true;
@@ -54,22 +54,8 @@
               EnvironmentVariables = {
                 PATH = "${brewPrefix}:/usr/local/bin:/usr/bin:/bin";
               };
-              StandardOutPath = "${logs}/skhd.log";
-              StandardErrorPath = "${logs}/skhd.err";
-            };
-          };
-
-          yabai = {
-            command = "${brewPrefix}/yabai";
-            serviceConfig = {
-              KeepAlive = true;
-              RunAtLoad = true;
-              ProcessType = "Interactive";
-              EnvironmentVariables = {
-                PATH = "${brewPrefix}:/usr/local/bin:/usr/bin:/bin";
-              };
-              StandardOutPath = "${logs}/yabai.log";
-              StandardErrorPath = "${logs}/yabai.err";
+              StandardOutPath = "${logs}/rift.log";
+              StandardErrorPath = "${logs}/rift.err";
             };
           };
 
