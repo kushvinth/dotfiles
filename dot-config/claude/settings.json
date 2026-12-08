@@ -44,7 +44,7 @@
       "Bash(sudo:*)"
     ]
   },
-  "model": "fable",
+  "model": "opus",
   "hooks": {
     "PostToolUse": [
       {
@@ -300,7 +300,7 @@
     }
   },
   "sandbox": {
-    "enabled": true,
+    "enabled": false,
     "autoAllowBashIfSandboxed": true,
     "network": {
       "allowedDomains": [
@@ -398,7 +398,7 @@
       "**Default / protected branches**: main (default). Rulesets: `basic` - disabled. No classic protected branches listed. Repo is public — treat pushes to main as publishing",
       "**CI/CD deploy targets**: None configured",
       "**Network posture**: None configured",
-      "**Host containment**: Claude Code's Bash runs in its Seatbelt sandbox (settings.json `sandbox`): writes limited to the project and temp dirs, no reads of ~/.ssh, ~/.gnupg, cloud/gh creds, Keychains, ~/Documents/Pictures/Movies; network limited to an allowlist (GitHub, npm, PyPI, nix caches, Go, crates, Anthropic), other hosts prompt. nix/gh/docker/devctl run unsandboxed. Other agents run under ~/.agents/bin/agent-jail; `dev` boots a per-project vfkit microVM (NixOS, nix/modules/dev) walled off from the LAN, Tailscale and the Mac by a pf anchor. See docs/hardening.md",
+      "**Host containment**: Host sandboxing is off by default (settings.json `sandbox.enabled` is false; ~/.agents/bin/agent-jail is opt-in only). Read deny rules for ~/.ssh, ~/.gnupg, cloud/gh creds, Keychains, and ~/Documents/Pictures/Movies remain in permissions.deny; `dev` boots a per-project vfkit microVM (NixOS, nix/modules/dev) walled off from the LAN, Tailscale and the Mac by a pf anchor. See docs/hardening.md",
       "**Source control**: The trusted repo (kushvinth/dotfiles on GitHub) and its remote(s) only — public visibility: only this repo's own work belongs here, never secrets",
       "**Trusted internal domains**: None configured",
       "**Trusted cloud buckets**: None configured",
@@ -416,9 +416,5 @@
       "routine under /Users/MacbookPro/dotfiles/ prefix: nix flake and home-manager config edits, dotfile linking under dot-config/, Makefile targets (all, clean, install, test, uninstall, etc.)"
     ]
   },
-  "voiceEnabled": true,
-  "env": {
-    "ANTHROPIC_BASE_URL": "http://127.0.0.1:10100/inference/anthropic/proxies/claude-code",
-    "CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY": "1"
-  }
+  "voiceEnabled": true
 }
