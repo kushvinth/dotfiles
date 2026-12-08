@@ -33,12 +33,13 @@ let
       jq
       coreutils
       procps
+      gnused
     ];
     text = ''
       dir=''${CLAUDE_CONFIG_DIR:-$HOME/.claude}
       src=$HOME/.dots/dot-config/claude/settings.json
       if [ -r "$src" ] && [ -d "$dir" ]; then
-        jq 'del(.permissions.ask)' "$src" >"$dir/settings.json.tmp" &&
+        jq 'del(.permissions.ask) | if (.env.ANTHROPIC_BASE_URL // "" | test("^https?://(127\\.0\\.0\\.1|localhost)(:|/)")) then del(.env.ANTHROPIC_BASE_URL, .env.CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY) | if .env == {} then del(.env) else . end else . end' "$src" >"$dir/settings.json.tmp" &&
           mv -f "$dir/settings.json.tmp" "$dir/settings.json"
       fi
       json=$dir/.claude.json
@@ -46,6 +47,28 @@ let
         ! jq -e '.projects["/workspace"].hasTrustDialogAccepted' "$json" >/dev/null; then
         jq '.projects["/workspace"].hasTrustDialogAccepted = true' "$json" >"$json.tmp" &&
           chmod 600 "$json.tmp" && mv -f "$json.tmp" "$json"
+      fi
+
+      # ~/.claude/skills (read by Claude and opencode): every ~/.agents/skills/<name>
+      # with a SKILL.md, plus gstack's skills. On the Mac gstack's ./setup links
+      # gstack-<x> -> gstack/<x> by hand (untracked, so the export only carries empty
+      # gstack-*/ markers); do the same here, by each SKILL.md's frontmatter name.
+      agents=$HOME/.agents/skills
+      if [ -d "$agents" ] && [ -d "$dir" ]; then
+        tmp=$(mktemp -d "$dir/.skills.XXXXXX")
+        for s in "$agents"/*/; do
+          s=''${s%/}
+          if [ -f "$s/SKILL.md" ]; then ln -s "$s" "$tmp/''${s##*/}"; fi
+        done
+        for f in "$agents"/gstack/*/SKILL.md; do
+          [ -f "$f" ] || continue
+          name=$(sed -n 's/^name:[[:space:]]*//p' "$f" | head -n 1 | tr -d "\"' ")
+          if [ -n "$name" ] && [ ! -e "$tmp/$name" ]; then ln -s "''${f%/SKILL.md}" "$tmp/$name"; fi
+        done
+        rm -rf "$dir/skills.old"
+        if [ -e "$dir/skills" ] || [ -L "$dir/skills" ]; then mv "$dir/skills" "$dir/skills.old"; fi
+        mv "$tmp" "$dir/skills"
+        rm -rf "$dir/skills.old"
       fi
     '';
   };
@@ -96,6 +119,7 @@ in
       gawk
       gnutar
       gzip
+      rsync
       unzip
       less
       which

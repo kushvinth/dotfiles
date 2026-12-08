@@ -216,7 +216,6 @@
           "hooks"
         ]
         ++ [
-          "L+ ${home}/.claude/skills - - - - ${home}/.agents/skills"
           "L+ ${home}/.codex/AGENTS.md - - - - /etc/claude-code/CLAUDE.md"
         ];
 
@@ -476,7 +475,7 @@
       systemd.services.dev-claude-sync = {
         description = "Claude settings from the dotfiles";
         wantedBy = [ "multi-user.target" ];
-        unitConfig.RequiresMountsFor = "${home}/.claude ${home}/.dots";
+        unitConfig.RequiresMountsFor = "${home}/.claude ${home}/.dots ${home}/.agents";
         environment = {
           HOME = home;
           CLAUDE_CONFIG_DIR = "${home}/.claude";

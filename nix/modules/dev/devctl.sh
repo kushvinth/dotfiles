@@ -3,7 +3,7 @@
 # only the arguments below differ per project. See nix/modules/dev/README.md.
 #
 #   devctl [enter] [--src DIR] [--branch NAME]   boot if needed, attach zellij
-#   devctl start|stop|status|destroy|logs [--src DIR]
+#   devctl start|stop|status|destroy|logs|sync [--src DIR]
 #   devctl ls                                    every project with state
 #   devctl sessions                              live zellij sessions in running guests
 #   devctl attach ID SESSION                     attach to a session in guest ID
@@ -38,7 +38,7 @@ say() { printf '\033[34mdev❯\033[0m %s\n' "$*" >&2; }
 usage() {
   cat >&2 <<'EOF'
 usage: devctl [enter] [--src DIR] [--branch NAME]   boot if needed, attach zellij
-       devctl start|stop|status|destroy|logs [--src DIR]
+       devctl start|stop|status|destroy|logs|sync [--src DIR]
        devctl forward [--src DIR] [LOCAL:]PORT...      guest port -> localhost (background)
        devctl forward [--src DIR] -d [PORT...]         stop forwards (all without PORT)
        devctl ls | sessions | attach ID SESSION | run ID CMD | id [--src DIR]
@@ -327,8 +327,61 @@ vm_state() {
   rest http://localhost/vm/state 2>/dev/null | sed -n 's/.*"state" *: *"\([A-Za-z]*\)".*/\1/p'
 }
 
+sync_sessions() {
+  vm_pid >/dev/null || return 0
+  local slock=$dir/sync.lock holder
+  if ! mkdir "$slock" 2>/dev/null; then
+    holder=$(cat "$slock/pid" 2>/dev/null || true)
+    if [[ -n $holder ]] && ! kill -0 "$holder" 2>/dev/null; then
+      rm -rf "$slock"
+      mkdir "$slock" 2>/dev/null || return 0
+    else
+      return 0
+    fi
+  fi
+  echo $$ >"$slock/pid"
+  local -a o
+  mapfile -d '' o < <(ssh_opts)
+  dev-session-sync --src "$src" --state-dir "$dir" -- ssh "${o[@]}" || true
+  rm -rf "$slock"
+}
+
+stop_sync_loop() {
+  local pidf=$dir/sync.pid p
+  [[ -r $pidf ]] || return 0
+  p=$(<"$pidf")
+  if [[ $p =~ ^[0-9]+$ ]] && kill -0 "$p" 2>/dev/null; then
+    pkill -P "$p" 2>/dev/null || true
+    kill "$p" 2>/dev/null || true
+  fi
+  rm -f "$pidf"
+}
+
+start_sync_loop() {
+  local pidf=$dir/sync.pid p
+  if [[ -r $pidf ]]; then
+    p=$(<"$pidf")
+    [[ $p =~ ^[0-9]+$ ]] && kill -0 "$p" 2>/dev/null && return 0
+    rm -f "$pidf"
+  fi
+  set -m
+  (
+    while sleep 60 && vm_pid >/dev/null; do
+      sync_sessions >>"$dir/sync.log" 2>&1
+      if [[ -f $dir/sync.log ]] && (($(wc -l <"$dir/sync.log") > 500)); then
+        tail -n 200 "$dir/sync.log" >"$dir/sync.log.tmp" && mv -f "$dir/sync.log.tmp" "$dir/sync.log"
+      fi
+    done
+    rm -f "$pidf"
+  ) </dev/null >/dev/null 2>&1 &
+  p=$!
+  set +m
+  echo "$p" >"$pidf"
+}
+
 stop_vm() {
   local pid i
+  stop_sync_loop
   pid=$(vm_pid) || {
     clean_stale
     return 0
@@ -386,7 +439,7 @@ git_warn() {
 
 cmd=enter
 case ${1:-} in
-enter | start | stop | status | destroy | logs | ls | sessions | attach | run | id | forward)
+enter | start | stop | status | destroy | logs | sync | ls | sessions | attach | run | id | forward)
   cmd=$1
   shift
   ;;
@@ -448,6 +501,8 @@ enter | start)
   fi
   unlock
   wait_ssh
+  sync_sessions
+  start_sync_loop
   if [[ $cmd == start ]]; then
     say "$id is running; attach with: dev"
     exit 0
@@ -477,6 +532,7 @@ cd /workspace || exit 1
 exec zellij attach -c "$1"'
   rc=0
   guest_ssh -t -o "SetEnv=$setenv" dev@guest "sh -c $(printf %q "$remote") _ $(printf %q "$session")" || rc=$?
+  sync_sessions
   git_warn
   exit "$rc"
   ;;
@@ -485,7 +541,17 @@ stop)
   resolve "$opt_src"
   [[ -d $dir ]] || die "$src has no VM (devctl ls)"
   lock
+  stop_sync_loop
+  if vm_pid >/dev/null && guest_ssh -o BatchMode=yes -o ConnectTimeout=3 dev@guest true 2>/dev/null; then
+    sync_sessions
+  fi
   stop_vm
+  ;;
+
+sync)
+  resolve "$opt_src"
+  if [[ ! -d $dir ]] || ! vm_pid >/dev/null; then die "$id is not running; start it first: dev (or dev start)"; fi
+  sync_sessions
   ;;
 
 status)

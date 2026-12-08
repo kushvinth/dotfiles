@@ -11,6 +11,9 @@ in
     { pkgs, ... }:
     let
       isDarwin = pkgs.stdenv.hostPlatform.isDarwin;
+      devSessionSync = pkgs.writers.writePython3Bin "dev-session-sync" {
+        doCheck = false;
+      } (builtins.readFile ./dev-session-sync.py);
       devctl = pkgs.writeShellApplication {
         name = "devctl";
         runtimeInputs = with pkgs; [
@@ -25,6 +28,7 @@ in
           gawk
           gnugrep
           curl
+          devSessionSync
         ];
         text = builtins.readFile ./devctl.sh;
       };
@@ -187,8 +191,11 @@ in
         environment.etc."devvm/guest.env".source = cfg.guestBootEnv;
 
         launchd.daemons.devvm-pf = {
+          # Use `command` (not raw ProgramArguments) so nix-darwin wraps it with
+          # `/bin/wait4path /nix/store`: otherwise RunAtLoad races the /nix/store
+          # mount at boot, exits 78 (EX_CONFIG), and launchd penalty-boxes it.
+          command = lib.getExe pfScript;
           serviceConfig = {
-            ProgramArguments = [ (lib.getExe pfScript) ];
             RunAtLoad = true;
             StartInterval = 30;
             WatchPaths = [ vmnetPlist ];
