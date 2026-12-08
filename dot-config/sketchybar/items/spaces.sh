@@ -40,7 +40,7 @@ cleanup_legacy_spaces
 
 export SPACES_SHOW_KEY="${SPACES_SHOW_KEY:-true}"
 export SPACES_SHOW_WINDOW_TITLE="${SPACES_SHOW_WINDOW_TITLE:-true}"
-export SPACES_SHOW_EMPTY="${SPACES_SHOW_EMPTY:-false}"
+export SPACES_SHOW_EMPTY="false"
 export SPACES_TITLE_MAX_LENGTH="${SPACES_TITLE_MAX_LENGTH:-50}"
 export SPACES_MAX_SPACES="${SPACES_MAX_SPACES:-9}"
 
@@ -50,16 +50,27 @@ export SPACES_INACTIVE_COLOR="${SPACES_INACTIVE_COLOR:-0x1AFFFFFF}"
 export SPACES_SHADOW_COLOR="${SPACES_SHADOW_COLOR:-0x80000000}"
 export SPACES_TEXT_COLOR="${SPACES_TEXT_COLOR:-0xE6FFFFFF}"
 
-export SPACES_ANIM_SPACE="${SPACES_ANIM_SPACE:-2}"
-export SPACES_ANIM_APP="${SPACES_ANIM_APP:-2}"
-export SPACES_ANIM_CURVE="${SPACES_ANIM_CURVE:-circ}"
+export SPACES_ANIM_SPACE="4"
+export SPACES_ANIM_APP="4"
+export SPACES_ANIM_CURVE="sin"
 
-# Custom events (were previously registered in front_app.sh)
-sketchybar --add event window_focus \
+# Custom events for Rift and legacy compatibility
+sketchybar --add event rift_workspace_changed \
+           --add event rift_window_changed \
+           --add event rift_windows_changed \
+           --add event rift_layout_changed \
+           --add event window_focus \
            --add event windows_on_spaces
 
 sketchybar --add item spaces.watcher left \
            --set spaces.watcher drawing=off updates=on \
                      script="$PLUGIN_DIR/spaces_barik.sh" \
-           --subscribe spaces.watcher space_change window_focus \
-                         windows_on_spaces system_woke
+           --subscribe spaces.watcher \
+                         rift_workspace_changed \
+                         rift_window_changed \
+                         rift_windows_changed \
+                         rift_layout_changed \
+                         space_change \
+                         window_focus \
+                         windows_on_spaces \
+                         system_woke

@@ -7,17 +7,20 @@ source "$CONFIG_DIR/icons.sh"
 
 update() {
   local DATA
-  DATA=$(system_profiler SPAirPortDataType -json 2>/dev/null | \
-    jq -r '
-      .SPAirPortDataType[0].spairport_airport_interfaces[] |
-      select(._name == "en0") |
-      if .spairport_status_information == "spairport_status_connected" then
-        .spairport_current_network_information._name
-      else
-        ""
-      end
-    ' 2>/dev/null)
+  #  DATA=$(system_profiler SPAirPortDataType -json 2>/dev/null | \
+  #    jq -r '
+  #      .SPAirPortDataType[0].spairport_airport_interfaces[] |
+  #      select(._name == "en0") |
+  #      if .spairport_status_information == "spairport_status_connected" then
+  #        .spairport_current_network_information._name
+  #      else
+  #        ""
+  #      end
+  #    ' 2>/dev/null)
 
+  DATA=$(ipconfig getsummary en0 2>/dev/null |
+    awk -F' : ' '/ SSID/ {print $2; exit}' |
+    sed 's/^[[:space:]]*//; s/[[:space:]]*$//')
   local IP_ADDR
   IP_ADDR=$(ipconfig getifaddr en0 2>/dev/null)
 

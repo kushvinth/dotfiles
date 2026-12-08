@@ -68,9 +68,9 @@
   },
 
   // ─── Permissions ──────────────────────────────────────────────────────────
-  // Loose on purpose: the zsh `opencode` alias runs it under agent-jail
-  // (dot-agents/sandbox/agents.sb), which is the real boundary. MCP packages
-  // below are pinned; bump them by hand (docs/hardening.md).
+  // Loose on purpose: host runs are unsandboxed by default (opt-in containment:
+  // `~/.agents/bin/agent-jail opencode` or `dev` microVM). MCP packages below
+  // are pinned; bump them by hand (docs/hardening.md).
   "permission": {
     "edit": "allow",
     "bash": {

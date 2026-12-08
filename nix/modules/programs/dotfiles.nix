@@ -50,6 +50,7 @@
         "karabiner"
         "linearmouse"
         "raycast"
+        "rift"
         "sketchybar"
         "skhd"
         "yabai"

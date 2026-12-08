@@ -49,6 +49,8 @@ in
       homeManager.linuxZshenv
       homeManager.linuxDoctor
     ];
+    # macOS gets the syncthing-app cask instead (homebrew.nix)
+    services.syncthing.enable = true;
   };
 
   flake.modules.homeManager.base = {

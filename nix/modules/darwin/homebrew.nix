@@ -16,8 +16,7 @@
           "dops"
           "mole"
           "FelixKratz/formulae/sketchybar"
-          "asmvik/formulae/skhd"
-          "asmvik/formulae/yabai"
+          "acsandmann/tap/rift"
           "gromgit/fuse/ext4fuse-mac"
           {
             name = "nextfire/tap/apple-music-discord-rpc";
@@ -59,6 +58,7 @@
           "hammerspoon"
           "visual-studio-code"
           "antigravity"
+          "dockdoor"
           "antigravity-ide"
           "claude"
           "chatgpt"
@@ -77,6 +77,7 @@
           "telegram-a"
           "anydesk"
           "kde-connect"
+          "syncthing-app"
 
           "discord"
           "vlc"

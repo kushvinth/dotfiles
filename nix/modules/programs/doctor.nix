@@ -45,7 +45,7 @@
         ${lib.concatMapStringsSep "\n" (
           a: "agent ${lib.escapeShellArg a.Label} ${if a.alwaysOn then "1" else "0"}"
         ) agents}
-        for log in "$HOME"/Library/Logs/{skhd,yabai,sketchybar}.err; do
+        for log in "$HOME"/Library/Logs/{rift,sketchybar}.err; do
           if [ -s "$log" ]; then warn "$log: $(tail -1 "$log")"; fi
         done
         si_pid="$(/usr/sbin/ioreg -l -w 0 | grep -o '"kCGSSessionSecureInputPID"=[0-9]*' | head -1 | cut -d= -f2)"
