@@ -63,19 +63,18 @@ alias gcloc='g ls-files | cloc --list-file=-'
 alias nlm='git ls-files -z | grep -zv "^llm.md$" | while IFS= read -r -d "" file; do printf "\n# %s\n\n" "$file"; cat "$file"; printf "\n\n"; done | tee llm.md | pbcopy'
 
 # Agents (docs/hardening.md). caffeinate -i: no idle sleep mid-run.
-# claude sandboxes itself (dot-config/claude/settings.json `sandbox`); codex and
-# opencode run under agent-jail (dot-agents/sandbox/agents.sb). Seatbelt can't
-# nest, so codex's own sandbox is off inside the jail. Bypass: `command codex`.
-# Mac only: inside the `dev` VM the VM is the jail and agents run bare.
+# Host agents run unsandboxed by default; containment lives in `dev` microVMs.
+# (`~/.agents/bin/agent-jail` remains available for opt-in sandboxing.)
+# Mac only: inside the `dev` VM agents run bare without caffeinate.
 if [[ $OSTYPE == darwin* ]]; then
   unalias claude codex 2>/dev/null
   function claude { caffeinate -i claude "$@"; }
-  function codex { caffeinate -i ~/.agents/bin/agent-jail codex -s danger-full-access "$@"; }
+  function codex { caffeinate -i codex -s danger-full-access "$@"; }
   # opencode is aliased to `secret run ... -- opencode` (nix/modules/programs/secrets.nix).
   if (( $+aliases[opencode] )); then
-    alias opencode="${aliases[opencode]%opencode}caffeinate -i $HOME/.agents/bin/agent-jail opencode"
+    alias opencode="${aliases[opencode]%opencode}caffeinate -i opencode"
   else
-    function opencode { caffeinate -i ~/.agents/bin/agent-jail opencode "$@"; }
+    function opencode { caffeinate -i opencode "$@"; }
   fi
 fi
 
@@ -86,7 +85,7 @@ fi
 # copy of the git-tracked dotfiles, and its own /persist volume; pf on the
 # Mac blocks it from the LAN, Tailscale and the Mac.
 #   dev                    boot what's needed, open zellij
-#   dev stop|start|status|destroy|logs   this project's VM
+#   dev stop|start|status|destroy|logs|sync   this project's VM
 #   dev ls                 every project's VM
 #   dev forward 3000       guest port 3000 on http://localhost:3000 (-d PORT: stop)
 # Mac only (guests get this file too, via the dotfiles).
@@ -100,14 +99,14 @@ if [[ $OSTYPE == darwin* ]]; then
     src=$(git rev-parse --show-toplevel 2>/dev/null) || src=$PWD
     src=${src:A}
     case $1 in
-      stop | start | status | destroy | logs) devctl "$1" --src "$src" || rc=$? ;;
+      stop | start | status | destroy | logs | sync) devctl "$1" --src "$src" || rc=$? ;;
       ls | sessions) devctl "$1" || rc=$? ;;
       forward) devctl forward --src "$src" "${@:2}" || rc=$? ;;
       '' | enter)
         br=$(git -C "$src" branch --show-current 2>/dev/null)
         devctl enter --src "$src" ${br:+--branch "$br"} || rc=$?
         ;;
-      *) echo "usage: dev [stop|start|status|destroy|logs|ls|forward [LOCAL:]PORT...|forward -d [PORT...]]" >&2; return 2 ;;
+      *) echo "usage: dev [stop|start|status|destroy|logs|sync|ls|forward [LOCAL:]PORT...|forward -d [PORT...]]" >&2; return 2 ;;
     esac
     _devvm_git_guard # this project may have just become a guest project
     return $rc
