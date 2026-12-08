@@ -76,6 +76,7 @@
           "telegram-a"
           "anydesk"
           "kde-connect"
+          "syncthing-app"
 
           "discord"
           "vlc"
