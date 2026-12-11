@@ -1,1 +1,1 @@
-/nix/store/bvb12sm46pr3cja090caik26d09z65kv-home-manager-files/.config/zsh/.zprofile
+/nix/store/vhx26mg0likrrjk187lzxs16711wa1bw-home-manager-files/.config/zsh/.zprofile
