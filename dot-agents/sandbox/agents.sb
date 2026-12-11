@@ -77,6 +77,8 @@
   (literal (home "/.claude/.credentials.json"))
   (literal (home "/.claude.json"))
   (subpath (home "/Library/Keychains"))
+  (subpath (home "/.config/sops"))
+  (subpath "/var/lib/sops-nix")
   (subpath (home "/Library/Messages"))
   (subpath (home "/Library/Mail"))
   (subpath (home "/Documents"))
@@ -103,8 +105,8 @@
 (if (not (equal? (param "AGENT") "gemini"))
   (deny file-read* (literal (home "/.gemini/oauth_creds.json"))))
 
-;; ── Keychain: `security find-generic-password` would hand over every secret
-;; declared in nix/modules/home/secrets.nix without a prompt. TLS trust
+;; ── Keychain & SOPS: `security find-generic-password` would hand over legacy
+;; Keychain items, and /var/lib/sops-nix holds the root-owned age key. TLS trust
 ;; (com.apple.trustd) stays allowed.
 (deny mach-lookup
   (global-name "com.apple.SecurityServer")
