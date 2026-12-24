@@ -79,6 +79,11 @@
   (subpath (home "/Library/Keychains"))
   (subpath (home "/.config/sops"))
   (subpath "/var/lib/sops-nix")
+  ;; Block any unlocked shell ssh-agent sockets
+  (regex #"^/tmp/ssh-")
+  (regex #"^/private/tmp/ssh-")
+  (regex #"^/var/folders/.*/ssh-")
+  (regex #"^/private/var/folders/.*/ssh-")
   (subpath (home "/Library/Messages"))
   (subpath (home "/Library/Mail"))
   (subpath (home "/Documents"))
