@@ -1,1 +1,0 @@
-/nix/store/vhx26mg0likrrjk187lzxs16711wa1bw-home-manager-files/.config/zsh/.zshenv
