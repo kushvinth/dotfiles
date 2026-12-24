@@ -1,5 +1,4 @@
 # Shared Nix settings for Linux (Home Manager standalone).
-# Mirrors the flakes/experimental-features config from darwin/nix.nix.
 { dotfilesLib, ... }:
 {
   flake.modules.homeManager.linuxNix =

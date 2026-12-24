@@ -55,7 +55,8 @@
         "skhd"
         "yabai"
       ];
-      excludedTopLevel = topLevel ++ (lib.optionals (!pkgs.stdenv.hostPlatform.isDarwin) darwinOnly);
+      excludedTopLevel =
+        topLevel ++ [ "zsh" ] ++ (lib.optionals (!pkgs.stdenv.hostPlatform.isDarwin) darwinOnly);
 
       hasDir = d: builtins.pathExists "${src}/dot-config/${d}";
       darwinLinks = lib.optionalAttrs pkgs.stdenv.hostPlatform.isDarwin (
@@ -113,7 +114,9 @@
 
         home.activation.dotfilesReplaceLinks = lib.hm.dag.entryBefore [ "checkLinkTargets" ] ''
           for target in ${
-            lib.escapeShellArgs (map (t: "${home}/${t}") (lib.attrNames config.dotfiles.links))
+            lib.escapeShellArgs (
+              (map (t: "${home}/${t}") (lib.attrNames config.dotfiles.links)) ++ [ "${home}/.config/zsh" ]
+            )
           }; do
             if [[ -L $target && $(readlink "$target") != /nix/store/* ]]; then
               run rm "$target"

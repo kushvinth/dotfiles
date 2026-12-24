@@ -1,32 +1,16 @@
 {
   flake.modules.homeManager.git =
     {
-      config,
       lib,
       pkgs,
       ...
     }:
-    let
-      email = "kushvinth.m@gmail.com";
-      githubKey = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMYEHs5qpgSuR94xNpNaZ3cwqEgQcEM9aBUtAkq6+gh5 github";
-      codebergKey = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDkX9QKTFapLVP/SI8yNWeBzUJMAAKlZC1+jAeMg+7Is codeberg";
-      codeberg.contents.user.signingKey = "key::${codebergKey}";
-    in
     {
       programs.git = {
         enable = true;
         package = lib.mkDefault pkgs.git;
-        signing = {
-          format = "ssh";
-          key = "key::${githubKey}";
-          signByDefault = true;
-        };
+        signing.signByDefault = false;
         ignores = [ ".venv-linux/" ];
-        includes = [
-          (codeberg // { condition = "hasconfig:remote.*.url:https://codeberg.org/**"; })
-          (codeberg // { condition = "hasconfig:remote.*.url:git@codeberg.org:*/**"; })
-        ];
-        settings.gpg.ssh.allowedSignersFile = "${config.xdg.configHome}/git/allowed_signers";
         settings.delta = {
           dark = true;
           syntax-theme = "Catppuccin Mocha";
@@ -54,10 +38,5 @@
           ];
         };
       };
-
-      xdg.configFile."git/allowed_signers".text = ''
-        ${email} ${githubKey}
-        ${email} ${codebergKey}
-      '';
     };
 }

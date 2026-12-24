@@ -45,6 +45,20 @@
         services.sketchybar-toggle.enable = lib.mkDefault true;
 
         launchd.user.agents = {
+          apple-music-discord-rpc = {
+            command = "/opt/homebrew/opt/apple-music-discord-rpc/bin/music-rpc";
+            serviceConfig = {
+              KeepAlive = true;
+              RunAtLoad = true;
+              WorkingDirectory = "/opt/homebrew/var/apple-music-discord-rpc";
+              EnvironmentVariables = {
+                PATH = "${brewPrefix}:/opt/homebrew/sbin:/usr/bin:/bin:/usr/sbin:/sbin";
+              };
+              StandardOutPath = "${logs}/apple-music-discord-rpc.log";
+              StandardErrorPath = "${logs}/apple-music-discord-rpc.err";
+            };
+          };
+
           rift = {
             command = "${brewPrefix}/rift";
             serviceConfig = {

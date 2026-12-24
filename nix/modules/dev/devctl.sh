@@ -25,7 +25,7 @@ mem=${DEVVM_MEM:-4096}
 disk_size=24G
 timesync_port=1024 # guest.nix timesyncPort
 # What the guest gets of the dotfiles: git-tracked files under these paths.
-# Never nix/ (secrets.nix declares the Keychain names) or .zsh_history.
+# Never nix/ (holds nix/secrets/*.yaml) or .zsh_history.
 dot_paths=(dot-config/zsh dot-config/claude dot-config/nvim dot-config/starship
   dot-config/lazygit dot-config/opencode dot-agents)
 

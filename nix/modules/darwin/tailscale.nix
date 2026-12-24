@@ -3,7 +3,12 @@
     { pkgs, ... }:
     {
       services.tailscale.enable = true;
-      # Explicitly add the CLI to system packages if not automatically linked
       environment.systemPackages = [ pkgs.tailscale ];
+
+      home-manager.sharedModules = [
+        {
+          programs.zsh.shellAliases.tailscale = "/Applications/Tailscale.app/Contents/MacOS/Tailscale";
+        }
+      ];
     };
 }

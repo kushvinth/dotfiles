@@ -80,7 +80,7 @@ def save_json(path: Path, data: object) -> None:
 def sync_claude(ssh_base: list[str], src: str) -> None:
     has_rsync = ssh_run(ssh_base, f"{GUEST_PATH_PREFIX} command -v rsync >/dev/null 2>&1")
     if has_rsync.returncode != 0:
-        log("guest lacks rsync; run darnix and restart the VM to sync Claude sessions")
+        log("guest lacks rsync; run nh darwin switch and restart the VM to sync Claude sessions")
         return
 
     encoded = re.sub(r"[^A-Za-z0-9]", "-", src)

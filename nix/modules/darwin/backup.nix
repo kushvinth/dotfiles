@@ -31,7 +31,7 @@
         keep_weekly: 4
         keep_monthly: 3
 
-        encryption_passcommand: security find-generic-password -a ${user} -s "borg-xteink" -w
+        encryption_passcommand: cat ${config.sops.secrets.borg_passphrase.path}
 
         commands:
             - before: action
@@ -52,6 +52,12 @@
       };
 
       config = lib.mkIf cfg.enable {
+        sops.secrets.borg_passphrase = {
+          sopsFile = ../../secrets/daemon.yaml;
+          owner = user;
+          mode = "0400";
+        };
+
         environment.etc."borgmatic/config.yaml".text = borgmaticConfig;
 
         launchd.user.agents.borgmatic = {

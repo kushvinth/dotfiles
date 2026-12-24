@@ -13,6 +13,9 @@ in
         "nix-command"
         "flakes"
       ];
+      warn-dirty = false;
+      connect-timeout = 5;
+      http-connections = 50;
     };
 
     # Font packages shared across all platforms
