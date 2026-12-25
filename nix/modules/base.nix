@@ -1,6 +1,6 @@
 { config, ... }:
 let
-  inherit (config.flake.modules) darwin homeManager;
+  inherit (config.flake.modules) darwin homeManager nixos;
 in
 {
   flake.modules.generic.homeManagerIntegration =
@@ -15,7 +15,6 @@ in
         };
         sharedModules = [
           homeManager.base
-          homeManager.secrets
         ];
         users.${user} = {
           home = {
@@ -30,6 +29,7 @@ in
   flake.modules.darwin.base = {
     imports = [
       config.flake.modules.generic.homeManagerIntegration
+      darwin.aliases
       darwin.apps
       darwin.backup
       darwin.defaults
@@ -38,7 +38,20 @@ in
       darwin.nix
       darwin.security
       darwin.services
+      darwin.sops
       darwin.tailscale
+      darwin.zsh
+    ];
+  };
+
+  flake.modules.nixos.base = {
+    imports = [
+      nixos.headless
+      nixos.nix
+      nixos.openssh
+      nixos.power
+      nixos.sops
+      nixos.tailscale
     ];
   };
 
@@ -46,8 +59,6 @@ in
     imports = [
       homeManager.base
       homeManager.linuxNix
-      homeManager.linuxZshenv
-      homeManager.linuxDoctor
     ];
     # macOS gets the syncthing-app cask instead (homebrew.nix)
     services.syncthing.enable = true;
@@ -55,12 +66,24 @@ in
 
   flake.modules.homeManager.base = {
     imports = [
+      homeManager.aliases
+      homeManager.bat
       homeManager.completions
-      homeManager.doctor
+      homeManager.direnv
       homeManager.dotfiles
+      homeManager.eza
+      homeManager.fzf
       homeManager.git
+      homeManager.lazydocker
+      homeManager.lazygit
+      homeManager.nix-index
       homeManager.packages
+      homeManager.secrets
       homeManager.setup
+      homeManager.ssh
+      homeManager.starship
+      homeManager.zellij
+      homeManager.zoxide
       homeManager.zsh
     ];
   };

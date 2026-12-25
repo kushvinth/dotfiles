@@ -1,7 +1,7 @@
 { dotfilesLib, ... }:
 {
   flake.modules.darwin.nix =
-    { pkgs, ... }:
+    { pkgs, user, ... }:
     {
       nixpkgs.config.allowUnfree = true;
 
@@ -25,25 +25,21 @@
         python3
         rolock
         fzf
-        nh
         nix-zsh-completions
       ];
+
+      programs.nh = {
+        enable = true;
+        flake = "/Users/${user}/dotfiles/nix";
+      };
+      # Override host lookup (macaroon != MacbookPro) so bare `nh darwin switch` works.
+      environment.variables.NH_DARWIN_FLAKE = "/Users/${user}/dotfiles/nix#MacbookPro";
 
       programs.zsh.enable = true;
       programs.zsh.shellInit = ''
         export ZDOTDIR="$HOME/.config/zsh"
       '';
       programs.zsh.enableCompletion = false;
-
-      programs.direnv = {
-        enable = true;
-        nix-direnv.enable = true;
-        direnvrcExtra = ''
-          use_secret() {
-            eval "$(secret env "$@")"
-          }
-        '';
-      };
 
       programs.nix-index.enable = true;
       programs.nix-index-database.comma.enable = true;

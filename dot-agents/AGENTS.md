@@ -7,9 +7,9 @@
   - Casks and brews: `nix/modules/darwin/homebrew.nix`
   - Don't `brew install` or `npm i -g` ad hoc: activation aborts on undeclared Homebrew packages.
 - One-off tool without installing it: `, <cmd>` (comma) or `nix run nixpkgs#<pkg>`.
-- Applying changes needs `darnix` (`nh darwin switch`, sudo + Touch ID). Ask me to run it; don't run it yourself.
+- Applying changes needs `nh darwin switch` (sudo + Touch ID). Ask me to run it; don't run it yourself.
 - Configs are linked from `~/dotfiles` by Home Manager on every switch (`nix/modules/home/dotfiles.nix`): each git-tracked entry of `dot-config/` → `~/.config/`, while `~/.agents/` is one live link to all of `dot-agents/`, untracked files included.
-- `~/dotfiles` is a **public** repo: never write secrets there. Secrets live in the macOS Keychain, declared in `nix/modules/home/secrets.nix` (`secret run <VAR> -- <cmd>`, Touch ID per use).
+- `~/dotfiles` is a **public** repo: never write plaintext secrets there. Secrets are encrypted with SOPS (`nix/secrets/{api,ssh,daemon}.yaml`) using a root-owned `age` key (`/var/lib/sops-nix/key.txt`) managed via `nix/modules/programs/secrets.nix` (`sops-run`, Touch ID on macOS / password on Linux per command).
 - **Notify me** on a long/unattended run finishing (build, tests, deploy, agent loop) with `~/.agents/bin/notify.sh "<title>" "<message>"` (Gotify push; see the `agent-notify` skill). Claude Code, Codex and opencode already push when a session stops — don't double up.
 
 ## Tools

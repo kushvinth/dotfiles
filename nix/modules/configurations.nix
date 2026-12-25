@@ -31,6 +31,7 @@ let
           nixpkgs.hostPlatform = lib.mkDefault "aarch64-linux";
           networking.hostName = lib.mkDefault name;
         }
+        inputs.sops-nix.nixosModules.sops
         cfg.module
       ];
     }
@@ -53,6 +54,7 @@ let
         inputs.home-manager.darwinModules.home-manager
         inputs.nix-homebrew.darwinModules.nix-homebrew
         inputs.nix-index-database.darwinModules.nix-index
+        inputs.sops-nix.darwinModules.sops
         cfg.module
       ];
     }
@@ -121,6 +123,7 @@ in
               { pkgs, ... }:
               {
                 devvm.guestBootEnv = pkgs.writeText "dev-guest.env" "# CI stub: no guest artefacts\n";
+                sops.secrets = lib.mkForce { };
               }
             )
           ];
@@ -133,6 +136,7 @@ in
           echo ${builtins.unsafeDiscardStringContext drv.drvPath} > $out
         '';
       x86_64-linux.ubuntu = config.flake.homeConfigurations.ubuntu.activationPackage;
+      x86_64-linux.devnixos = config.flake.nixosConfigurations.devnixos.config.system.build.toplevel;
     };
   };
 }

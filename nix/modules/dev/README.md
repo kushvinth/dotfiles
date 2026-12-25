@@ -64,7 +64,7 @@ Id: `dev-<basename, sanitised, max 40>-<first 8 hex of sha256(canonical path)>`,
 ~/.local/share/devvm/dots   the export: git-tracked files of dot-config/{zsh,claude,nvim,starship,lazygit,opencode} and dot-agents
 ```
 
-Only the git-tracked files are exported, never `nix/`, so `secrets.nix` and its Keychain names never leave the Mac. `.zsh_history` is never exported either, because it isn't tracked.
+Only the git-tracked files of `dot-config/` and `dot-agents/` are exported, never `nix/` (so `nix/secrets/` never enters the guest). `.zsh_history` is never exported either, because it isn't tracked.
 
 ## Security model
 
@@ -93,8 +93,10 @@ echo hi > /persist/cache/probe; echo hi > ~/probe   # dev stop && dev: the first
 
 On the Mac: after `dev destroy`, `ls ~/.local/state/devvm/<id>` fails and `pgrep -fl vfkit` doesn't list that project. Fail closed: `sudo launchctl bootout system/org.nixos.devvm-pf; sudo pfctl -d; sudo rm /var/run/devvm-pf.status`. `dev` in a stopped project must now refuse to boot. Restore with `sudo launchctl bootstrap system /Library/LaunchDaemons/org.nixos.devvm-pf.plist`, or `darwin-rebuild switch`. While the daemon runs, a `pfctl -d` alone is undone within 30 s; devctl can't see pf itself without root, so a VM booted in that window has no Mac-side wall until then, only its own nftables.
 
-## Known issue: Tailscale exit node
+## Tailscale exit node
 
-With a Tailscale exit node on and "Allow local network access" off (`ExitNodeAllowLANAccess: false`), the Mac can't reach the vmnet bridge, so guests have no network at all (SSH still works, it's vsock). Turn the exit node off, or `tailscale set --exit-node-allow-lan-access=true` (untested with an exit node on).
+With an exit node on and "Allow local network access" off (`ExitNodeAllowLANAccess: false`), macOS moves the vmnet subnet route to the tunnel, and drops it when the exit node goes off. The guest then has no network (`EAI_AGAIN`, "Temporary failure in name resolution"; SSH still works, it's vsock). `devvm-pf` puts the route back within 30 s. By hand: `sudo route -n delete -net 192.168.64.0/24; sudo route -n add -net 192.168.64.0/24 -interface bridge100`.
+
+Guest traffic goes through the exit node too, so the guest's MTU is 1280, the tunnel's. Ping to the internet gets no reply in a guest: test with `curl`.
 
 Verified on 2026-11-28: with the guest's nftables removed, pf alone refused the Mac (gateway, LAN and Tailscale IPs), the router, `100.100.100.100`, `169.254.169.254` and another guest, while HTTPS and DNS to the internet worked.

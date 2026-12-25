@@ -4,178 +4,219 @@
       config,
       lib,
       pkgs,
+      osConfig ? null,
       ...
     }:
     let
-      cfg = config.dotfiles.secrets;
+      isDarwin = pkgs.stdenv.hostPlatform.isDarwin;
+      hasSystemSops = osConfig != null && (osConfig ? sops);
 
-      commands = lib.zipAttrs (
-        lib.concatLists (lib.mapAttrsToList (var: s: map (c: { ${c} = var; }) s.commands) cfg)
-      );
+      repoRoot = config.dotfiles.repoRoot;
+      apiFile = "${repoRoot}/nix/secrets/api.yaml";
+      sshFile = "${repoRoot}/nix/secrets/ssh.yaml";
+      keyFile = "/var/lib/sops-nix/key.txt";
 
-      secret = pkgs.writeShellApplication {
-        name = "secret";
-        runtimeInputs = [ pkgs.coreutils ];
+      sudoBin = if !isDarwin && hasSystemSops then "/run/wrappers/bin/sudo" else "/usr/bin/sudo";
+      catBin = "${pkgs.coreutils}/bin/cat";
+
+      sopsRun = pkgs.writeShellApplication {
+        name = "sops-run";
+        runtimeInputs = [
+          pkgs.sops
+          pkgs.age
+          pkgs.jq
+          pkgs.openssh
+          pkgs.coreutils
+        ];
         text = ''
-          declare -A services=(
-            ${lib.concatStringsSep "\n    " (
-              lib.mapAttrsToList (var: s: "[${var}]=${lib.escapeShellArg s.service}") cfg
-            )}
-          )
+          set -euo pipefail
 
           usage() {
-            echo "usage: secret [list | set <VAR> | run <VAR>... -- <cmd> | load <VAR>... | get <VAR> | rm <VAR>]" >&2
+            echo "usage: sops-run [--env] [--ssh] -- <cmd> [args...]" >&2
+            echo "       sops-run --ssh-agent" >&2
+            echo "       sops-run --dotenv [VAR...]" >&2
+            echo "       sops-run --sops <sops-args...>" >&2
             exit 2
           }
-          service() {
-            if [ -z "''${services[$1]:-}" ]; then
-              echo "secret: $1 is not declared (dotfiles.secrets); known: ''${!services[*]}" >&2
-              exit 1
-            fi
-            echo "''${services[$1]}"
-          }
-          present() { /usr/bin/security find-generic-password -a "$USER" -s "$1" >/dev/null 2>&1; }
-          value() { /usr/bin/security find-generic-password -a "$USER" -s "$(service "$1")" -w; }
-          auth() { /usr/bin/sudo -k -p "secret: password to read $* (or use Touch ID): " true; }
 
-          case "''${1:-list}" in
-            list)
-              printf '%-32s %-34s %s\n' VAR SERVICE KEYCHAIN
-              for var in $(printf '%s\n' "''${!services[@]}" | sort); do
-                if present "''${services[$var]}"; then state="set"; else state="MISSING"; fi
-                printf '%-32s %-34s %s\n' "$var" "''${services[$var]}" "$state"
-              done
-              ;;
-            set)
-              [ $# -eq 2 ] || usage
-              svc="$(service "$2")"
-              echo "secret: storing $2 in Keychain service '$svc' (input hidden)" >&2
-              /usr/bin/security add-generic-password -U -a "$USER" -s "$svc" -l "dotfiles: $2" -w
-              ;;
+          load_env=0
+          load_ssh=0
+          mode="run"
+          while [ $# -gt 0 ]; do
+            case "$1" in
+              --env) load_env=1; shift ;;
+              --ssh) load_ssh=1; shift ;;
+              --ssh-agent) mode="ssh-agent"; shift; break ;;
+              --dotenv) mode="dotenv"; shift; break ;;
+              --sops) mode="sops"; shift; break ;;
+              --) shift; break ;;
+              *) usage ;;
+            esac
+          done
+
+          case "$mode" in
             run)
-              shift
-              vars=()
-              while [ $# -gt 0 ] && [ "$1" != "--" ]; do
-                vars+=("$1")
-                shift
-              done
-              [ $# -gt 1 ] && [ "$1" = "--" ] || usage
-              shift
-              [ ''${#vars[@]} -gt 0 ] || usage
-              auth "''${vars[*]}" || exit $?
-              for var in "''${vars[@]}"; do
-                val=$(value "$var") || exit $?
-                export "$var=$val"
-              done
-              exec "$@"
-              ;;
-            env)
-              shift
               [ $# -gt 0 ] || usage
-              auth "$*" || exit $?
-              for var in "$@"; do
-                val=$(value "$var") || exit $?
-                printf 'export %s=%q\n' "$var" "$val"
-              done
+              [ "$load_env" -eq 1 ] || [ "$load_ssh" -eq 1 ] || usage
               ;;
-            get)
-              [ $# -eq 2 ] || usage
-              auth "$2" || exit $?
-              value "$2"
+            sops)
+              [ $# -gt 0 ] || usage
               ;;
-            rm)
-              [ $# -eq 2 ] || usage
-              svc="$(service "$2")"
-              echo "secret: deleting $2 (Keychain service '$svc')" >&2
-              /usr/bin/security delete-generic-password -a "$USER" -s "$svc"
+            ssh-agent)
+              [ $# -eq 0 ] || usage
               ;;
-            *) usage ;;
           esac
+
+          load_ssh_agent() {
+            [ -r ${lib.escapeShellArg sshFile} ] || {
+              echo "sops-run: missing ${sshFile}" >&2
+              return 1
+            }
+            local ssh_json loaded priv
+            ssh_json=$(SOPS_AGE_KEY="$age_key" sops -d --output-type json ${lib.escapeShellArg sshFile})
+            eval "$(ssh-agent -s)" >/dev/null
+            trap 'ssh-agent -k >/dev/null 2>&1 || true' EXIT INT TERM
+
+            loaded=0
+            while IFS= read -r -d "" priv; do
+              printf '%s\n' "$priv" | ssh-add -q -
+              loaded=$((loaded + 1))
+            done < <(
+              jq -j '
+                to_entries[]
+                | select(.key != "sops" and (.value | type == "string") and (.value | startswith("-----BEGIN ")))
+                | "\(.value)\u0000"
+              ' <<<"$ssh_json"
+            )
+            unset ssh_json
+
+            if [ "$loaded" -eq 0 ]; then
+              echo "sops-run: no SSH private keys found in ${sshFile}" >&2
+              return 1
+            fi
+          }
+
+          # Prompt directly in the user's tty (Touch ID on macOS, password on Linux).
+          # Never export SOPS_AGE_KEY so child processes cannot decrypt secrets directly.
+          # Do not pre-check keyFile as the unprivileged user (/var/lib/sops-nix is 0700 root).
+          age_key=$(${sudoBin} -k ${catBin} ${lib.escapeShellArg keyFile})
+
+          if [ "$mode" = "sops" ]; then
+            SOPS_AGE_KEY="$age_key" exec sops "$@"
+          fi
+
+          if [ "$mode" = "ssh-agent" ]; then
+            load_ssh_agent
+            unset age_key
+            # Hand the agent over to the caller's shell (caller cleans it up on zshexit).
+            trap - EXIT INT TERM
+            printf 'export SSH_AUTH_SOCK=%q\nexport SSH_AGENT_PID=%q\n' "$SSH_AUTH_SOCK" "$SSH_AGENT_PID"
+            exit 0
+          fi
+
+          if [ "$mode" = "dotenv" ]; then
+            json=$(SOPS_AGE_KEY="$age_key" sops -d --output-type json ${lib.escapeShellArg apiFile})
+            unset age_key
+            if [ $# -eq 0 ]; then
+              jq -r 'to_entries[] | select(.key != "sops") | "export \(.key)=\(.value | @sh)"' <<<"$json"
+            else
+              jq -r --args '
+                ($ARGS.positional) as $wanted
+                | to_entries[]
+                | select(.key as $k | $wanted | index($k))
+                | "export \(.key)=\(.value | @sh)"
+              ' "$@" <<<"$json"
+            fi
+            exit 0
+          fi
+
+          if [ "$load_env" -eq 1 ]; then
+            [ -r ${lib.escapeShellArg apiFile} ] || {
+              echo "sops-run: missing ${apiFile}" >&2
+              exit 1
+            }
+            json=$(SOPS_AGE_KEY="$age_key" sops -d --output-type json ${lib.escapeShellArg apiFile})
+            while IFS= read -r -d "" k && IFS= read -r -d "" v; do
+              export "$k=$v"
+            done < <(jq -j 'to_entries[] | select(.key != "sops" and (.value | type == "string")) | "\(.key)\u0000\(.value)\u0000"' <<<"$json")
+            unset json
+          fi
+
+          if [ "$load_ssh" -eq 1 ]; then
+            load_ssh_agent
+          else
+            # Never pass an unlocked shell's ssh-agent to API-key tools like opencode.
+            unset SSH_AUTH_SOCK SSH_AGENT_PID
+          fi
+
+          unset age_key
+          status=0
+          "$@" || status=$?
+          exit "$status"
         '';
       };
     in
     {
-      options.programs.secret = {
-        enable = lib.mkEnableOption "unified secret management CLI";
-        package = lib.mkOption {
-          type = lib.types.package;
-          default = secret;
-          description = "The secret CLI package implementation.";
-        };
-      };
-
-      options.dotfiles.secrets = lib.mkOption {
-        description = "Env vars whose values are managed securely.";
-        type = lib.types.attrsOf (
-          lib.types.submodule {
-            options = {
-              service = lib.mkOption {
-                type = lib.types.str;
-                description = "Secret identifier or service name holding the value.";
-              };
-              commands = lib.mkOption {
-                type = lib.types.listOf lib.types.str;
-                default = [ ];
-                description = "Interactive commands aliased to `secret run <VAR> -- <command>`.";
-              };
-            };
-          }
-        );
-        default = { };
+      options.dotfiles.sops.package = lib.mkOption {
+        type = lib.types.package;
+        default = sopsRun;
+        description = "The sops-run wrapper package for on-demand secret and shell-scoped SSH injection.";
       };
 
       config = {
-        programs.secret.enable = lib.mkDefault true;
+        home.packages = with pkgs; [
+          sops
+          age
+          ssh-to-age
+          sopsRun
+        ];
 
-        dotfiles.secrets = {
-          BORG_PASSPHRASE = {
-            service = "borg-xteink";
-            commands = [ "borg" ];
+        programs.zsh = {
+          shellAliases = {
+            opencode = "sops-run --env -- opencode";
+            borg = "sops-run --env -- borg";
+            heroku = "sops-run --env -- heroku";
+            rclone = "sops-run --env --ssh -- rclone";
           };
-          GITHUB_PERSONAL_ACCESS_TOKEN = {
-            service = "github-personal-access-token";
-            commands = [ "opencode" ];
-          };
-          DEEPSEEK_API_KEY.service = "deepseek-api-key";
-          CLAUDE_CODE_OAUTH_TOKEN.service = "claude-code-oauth-token";
-          GOTIFY_URL.service = "gotify-url";
-          GOTIFY_TOKEN.service = "gotify-token";
 
-          EXPLABS_API_KEY.service = "explabs-api-key";
-          OPENAI_API_KEY.service = "openai-api-key";
-          ELEVENLABS_API_KEY.service = "elevenlabs-api-key";
-          WAKAPI_API_KEY.service = "wakapi-api-key";
-          HEROKU_API_KEY = {
-            service = "heroku-api-key";
-            commands = [ "heroku" ];
-          };
-          RCLONE_CONFIG_STORAGEBOX_PASS = {
-            service = "rclone-storagebox";
-            commands = [ "rclone" ];
-          };
+          initContent = lib.mkOrder 545 ''
+            _sops_ssh_cleanup() {
+              if [[ -n ''${_SOPS_SSH_AGENT_PID:-} ]]; then
+                kill "$_SOPS_SSH_AGENT_PID" 2>/dev/null || true
+                unset _SOPS_SSH_AGENT_PID
+              fi
+            }
+
+            # Unlock SSH once for the lifetime of this interactive shell; killed on exit.
+            ssh-unlock() {
+              _sops_ssh_cleanup
+              local agent_env
+              agent_env=$(command sops-run --ssh-agent) || return $?
+              eval "$agent_env"
+              _SOPS_SSH_AGENT_PID=$SSH_AGENT_PID
+              autoload -Uz add-zsh-hook
+              add-zsh-hook zshexit _sops_ssh_cleanup
+            }
+
+            _with_shell_ssh() {
+              if [[ -z ''${_SOPS_SSH_AGENT_PID:-} ]] || ! kill -0 "$_SOPS_SSH_AGENT_PID" 2>/dev/null; then
+                ssh-unlock || return $?
+              fi
+              "$@"
+            }
+
+            ssh()   { _with_shell_ssh command ssh "$@"; }
+            scp()   { _with_shell_ssh command scp "$@"; }
+            sftp()  { _with_shell_ssh command sftp "$@"; }
+            rsync() { _with_shell_ssh command rsync "$@"; }
+            with-ssh() { _with_shell_ssh "$@"; }
+
+            # Optional explicit shell-level env unlock (e.g. `sops-unlock OPENAI_API_KEY`)
+            sops-unlock() {
+              eval "$(command sops-run --dotenv "$@")"
+            }
+          '';
         };
-
-        home.packages = lib.optional config.programs.secret.enable config.programs.secret.package;
-
-        xdg.dataFile."dotfiles/secrets.zsh".text = ''
-          secret() {
-            if [[ $1 == load ]]; then
-              shift
-              local exports
-              exports=$(command secret env "$@") || return
-              eval "$exports"
-              print -u2 "secret: exported $* into this shell; \`unset $*\` when done"
-            else
-              command secret "$@"
-            fi
-          }
-          ${lib.concatStringsSep "\n" (
-            lib.mapAttrsToList (
-              cmd: vars:
-              "alias ${cmd}=${lib.escapeShellArg "secret run ${lib.concatStringsSep " " vars} -- ${cmd}"}"
-            ) commands
-          )}
-        '';
       };
     };
 }

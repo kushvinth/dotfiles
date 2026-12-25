@@ -3,6 +3,8 @@
 .AppleDouble
 .LSOverride
 Icon?
+# Icon? also matches icons/ (case-insensitive on macOS)
+!nix/modules/nixos/_hyprland/assets/icons/
 ._*
 .Spotlight-V100
 .Trashes
@@ -137,3 +139,9 @@ result-*
 
 ## Docs
 docs/
+
+### Home Manager writes its own links into dot-config/zsh (~/.config/zsh)
+dot-config/zsh/.zprofile
+dot-config/zsh/.zshenv
+dot-config/zsh/.zshrc
+dot-config/zsh/plugins/

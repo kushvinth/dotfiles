@@ -1,7 +1,7 @@
 # You are in a dev microVM, not on the Mac
 
 - NixOS (aarch64, no GPU) in a vfkit microVM of its own, one per project, started by `dev` on the Mac (`nix/modules/dev` in `~/dotfiles`). Every project's VM runs the same system.
-- Ignore the Mac-only parts of `~/.agents/AGENTS.md`: `darnix`, Homebrew, `secret`/Keychain, `notify.sh`, nix-darwin paths. Its tool and token-saving rules still apply.
+- Ignore the Mac-only parts of `~/.agents/AGENTS.md`: `nh`, Homebrew, `secret`/Keychain, `notify.sh`, nix-darwin paths. Its tool and token-saving rules still apply.
 - `/workspace` is the user's project folder on the Mac, shared live: every edit lands on the Mac at once, and files you create belong to the user there.
 - `/mnt/exchange` is a scratch folder the user can also see on the Mac (`~/.local/state/devvm/<id>/exchange`): put files there that they asked for and that don't belong in the project.
 - What persists (this project's `/persist` volume): `~/.cache`, `~/.local/state`, `~/.local/share` (nvim plugins, pnpm store), `~/.npm`, `~/go`, `~/.cargo`, shell history, the agent dirs (`~/.claude`, `~/.codex`), `~/.config/gh`, and what you build or fetch with nix. Everything else, `~/.local/bin` included, is gone at the next boot. Other projects' VMs have their own volumes and sign-ins.

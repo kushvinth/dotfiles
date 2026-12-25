@@ -18,10 +18,7 @@
           "FelixKratz/formulae/sketchybar"
           "acsandmann/tap/rift"
           "gromgit/fuse/ext4fuse-mac"
-          {
-            name = "nextfire/tap/apple-music-discord-rpc";
-            start_service = true;
-          }
+          "nextfire/tap/apple-music-discord-rpc"
           "git-filter-repo"
           "mas"
           "media-control"
@@ -38,6 +35,7 @@
           "lunar"
           "macs-fan-control"
           "raycast"
+          "signal"
           #"swiftbar"
           #"nikitabobko/tap/aerospace"
           #"mediosz/tap/swipeaerospace"
