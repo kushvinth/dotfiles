@@ -13,7 +13,7 @@ in
     {
       imports = [
         nixos.base
-        nixos.desktop
+        # Headless agent server: add `nixos.desktop` back for Hyprland, SDDM and audio.
         ./_devnixos-hardware.nix
         inputs.home-manager.nixosModules.home-manager
       ];
@@ -28,6 +28,12 @@ in
       boot.loader.efi.canTouchEfiVariables = true;
 
       networking.networkmanager.enable = true;
+
+      # Lives in the desktop module (_hyprland/intel.nix), but this closed laptop still needs it.
+      services.thermald.enable = true;
+
+      # The desktop module brought fonts too; screenshots and PDFs that agents render here still need them.
+      fonts.enableDefaultPackages = true;
 
       time.timeZone = "Asia/Kolkata";
       i18n.defaultLocale = "en_IN";
