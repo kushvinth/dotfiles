@@ -49,7 +49,6 @@ in
       nixos.headless
       nixos.nix
       nixos.openssh
-      nixos.pipewire
       nixos.power
       nixos.sops
       nixos.tailscale
